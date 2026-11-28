@@ -14,6 +14,8 @@ Notable changes to this project. Format follows
 
 ### Fixed
 
+- `POST /scans` stores the scan as `pending` with no `started_at`. It was stored as `running`, but no
+  code starts the scan, so it stayed `running` forever. `GET /scans/{id}` now shows the actual state.
 - `GET /costs/overview` compares the latest scan with the one before it. `previous_period_cost`, `delta`
   and `delta_pct` were fixed at 0. They are now `null` when there is no earlier scan, and `delta_pct`
   is `null` when the earlier scan's cost is 0.
