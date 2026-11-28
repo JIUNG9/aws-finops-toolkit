@@ -76,6 +76,15 @@ class TestScansAPI:
         r = await client.post("/api/v1/scans", json=body)
         assert r.status_code == 201
 
+    @pytest.mark.asyncio
+    async def test_trigger_scan_is_pending_until_something_runs_it(self, client):
+        r = await client.post("/api/v1/scans", json={"account_ids": [], "checks": []})
+        scan = r.json()
+        assert scan["status"] == "pending"
+        assert scan["started_at"] is None
+        again = await client.get(f"/api/v1/scans/{scan['id']}")
+        assert again.json()["status"] == "pending"
+
 
 class TestFindingsAPI:
     @pytest.mark.asyncio

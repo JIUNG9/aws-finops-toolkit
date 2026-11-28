@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -27,14 +26,14 @@ async def list_scans(limit: int = 50, db: Database = Depends(get_db)):
 @router.post("/scans", response_model=ScanOut, status_code=201)
 async def trigger_scan(body: ScanTrigger, db: Database = Depends(get_db)):
     scan_id = str(uuid.uuid4())
-    now = datetime.now(timezone.utc).isoformat()
     account_id = body.account_ids[0] if body.account_ids else None
     await db.execute(
-        "INSERT INTO scans (id, account_id, status, started_at, checks_run) VALUES (?, ?, ?, ?, ?)",
-        (scan_id, account_id, "running", now, json.dumps(body.checks)),
+        "INSERT INTO scans (id, account_id, status, checks_run) VALUES (?, ?, ?, ?)",
+        (scan_id, account_id, "pending", json.dumps(body.checks)),
     )
     await db.commit()
-    # TODO: Dispatch async scan via delegate manager
+    # Nothing dispatches the scan yet, so the row stays "pending" and has no
+    # started_at. Marking it "running" would report work that never happens.
     row = await db.fetchone("SELECT * FROM scans WHERE id = ?", (scan_id,))
     return row
 

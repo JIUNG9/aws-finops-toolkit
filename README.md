@@ -222,7 +222,7 @@ Key endpoints:
 ```
 GET  /api/v1/health                    Health check
 POST /api/v1/accounts                  Add cloud account
-POST /api/v1/scans                     Trigger scan
+POST /api/v1/scans                     Record a scan request (status `pending`; nothing runs it yet, use `finops scan`)
 GET  /api/v1/findings                  List findings (filterable)
 POST /api/v1/error-budgets             Set SLO target
 GET  /api/v1/costs/overview            Latest scan totals vs the scan before it
