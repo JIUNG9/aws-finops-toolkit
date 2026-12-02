@@ -43,20 +43,11 @@ class DelegateManager:
                 if not account:
                     raise ValueError(f"Account {account_id} not found")
 
-                # TODO: Run actual checks via provider
-                # For now, generate demo findings
-                findings_count = 0
-                total_savings = 0.0
-
-                # Mark scan complete
-                completed = datetime.now(timezone.utc).isoformat()
-                await self.db.execute(
-                    """UPDATE scans SET status = 'completed', completed_at = ?,
-                    total_findings = ?, total_monthly_savings = ? WHERE id = ?""",
-                    (completed, findings_count, total_savings, scan_id),
+                # Nothing runs the checks from here yet. Fail the scan instead of
+                # reporting "completed" with 0 findings, which looks like a clean account.
+                raise NotImplementedError(
+                    "web-triggered scans are not implemented; run `finops scan` from the CLI"
                 )
-                await self.db.commit()
-                logger.info(f"Scan {scan_id} completed: {findings_count} findings, ${total_savings}/mo savings")
 
             except Exception as e:
                 logger.error(f"Scan {scan_id} failed: {e}")

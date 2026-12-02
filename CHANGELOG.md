@@ -14,6 +14,7 @@ Notable changes to this project. Format follows
 
 ### Fixed
 
+- `DelegateManager._execute_scan` marks the scan `failed` with "web-triggered scans are not implemented; run `finops scan` from the CLI". It marked every scan `completed` with 0 findings without running a check, which reads as a clean account. Nothing in the app calls the manager yet.
 - `POST /scans` stores the scan as `pending` with no `started_at`. It was stored as `running`, but no
   code starts the scan, so it stayed `running` forever. `GET /scans/{id}` now shows the actual state.
 - `GET /costs/overview` compares the latest scan with the one before it. `previous_period_cost`, `delta`
