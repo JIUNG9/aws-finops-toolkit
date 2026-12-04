@@ -5,7 +5,7 @@
 [![CI](https://github.com/JIUNG9/aws-finops-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/JIUNG9/aws-finops-toolkit/actions/workflows/ci.yml)
 [![python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://python.org)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![tests](https://img.shields.io/badge/tests-157-1a8917)](tests/)
+[![tests](https://img.shields.io/badge/tests-168-1a8917)](tests/)
 
 CLI + web dashboard that puts an SRE gate in front of cost optimization: SLOs, error
 budgets and service dependencies get checked *before* anything is recommended for
@@ -20,7 +20,7 @@ cutting.
 >
 > Also working: the FastAPI + HTMX dashboard, the error-budget safety gate, the pluggable
 > LLM backend, the report writers (CSV/XLSX/HTML) and `--demo` mode against fixture data.
-> `pytest --collect-only -q` collects 132 tests.
+> `pytest --collect-only -q` collects 168 tests.
 >
 > Use `finops dashboard --demo` to see the interface. Against a real account, only the
 > live checks produce findings.
@@ -122,10 +122,16 @@ Open `http://localhost:8080` to see the dashboard.
 ```bash
 finops scan --profile prod                    # Scan AWS account
 finops scan --profiles dev,staging,prod       # Multi-account scan
+finops scan --org --management-profile mgmt   # Every active account in AWS Organizations
 finops report --format html --output report.html
 finops dashboard                              # Launch web UI
 finops dashboard --demo                       # Demo mode (no AWS creds)
 ```
+
+`--org` lists the active accounts from the management account (`organizations:ListAccounts`),
+then assumes `--role-name` (default `FinOpsReadOnly`) in each one and runs the checks. An account whose
+role cannot be assumed is reported with an error and the scan continues. If the account list cannot be
+read, the command exits with status 1. The management account is listed too, so the role must exist there.
 
 ### 4 Cost Checks
 
@@ -185,7 +191,7 @@ FastAPI Application
 | Cloud | boto3 (AWS) |
 | AI | Anthropic Claude / OpenAI (pluggable) |
 | CLI | Click + Rich |
-| Testing | pytest (moto is a declared dependency but the current tests use plain fixtures) |
+| Testing | pytest, with moto for the AWS-facing checks and the Organizations scan |
 
 ## Configuration
 

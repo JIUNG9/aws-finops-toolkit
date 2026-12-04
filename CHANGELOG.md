@@ -8,6 +8,10 @@ Notable changes to this project. Format follows
 
 ### Added
 
+- `finops scan --org` scans every active account in AWS Organizations: it lists accounts with
+  `organizations:ListAccounts`, assumes `--role-name` in each and runs the checks. It printed "not yet
+  implemented" and scanned nothing. A member account whose role cannot be assumed gets an error entry;
+  the others still run. Tests use moto's `organizations` extra (already part of the `moto` dev dependency).
 - Live error budgets for the safety gate: the `slo` config section maps a service name to a PromQL query
   that returns the remaining budget ratio. The gate reads Prometheus for those services (stdlib `urllib`,
   no new dependency). A failed read gives a `caution` verdict, never `safe`.
