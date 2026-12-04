@@ -19,6 +19,7 @@ import click
 from rich.console import Console
 
 from finops import __version__
+from finops.aws_client import AWSClientError
 from finops.config import load_config, FinOpsConfig
 from finops.scanner import Scanner
 from finops.report import ReportGenerator
@@ -141,16 +142,17 @@ def scan(
     console.print(f"Scan started: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}\n")
 
     if org:
-        # TODO: Enumerate accounts via AWS Organizations API
-        # Use management_profile to call organizations:ListAccounts
-        # Then assume role_name in each member account
-        console.print("[yellow]Organization scan — discovering accounts...[/yellow]")
-        results = scanner.scan_organization(
-            management_profile=management_profile or "default",
-            role_name=role_name,
-            region=region or "us-east-1",
-            check_names=check_names,
-        )
+        console.print("[yellow]Organization scan: discovering accounts...[/yellow]")
+        try:
+            results = scanner.scan_organization(
+                management_profile=management_profile,
+                role_name=role_name,
+                region=region or "us-east-1",
+                check_names=check_names,
+            )
+        except AWSClientError as e:
+            console.print(f"[red]Error:[/red] {e}")
+            sys.exit(1)
     else:
         results = scanner.scan_profiles(
             profiles=profile_list,

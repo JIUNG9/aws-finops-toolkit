@@ -77,7 +77,7 @@ class AWSClient:
 
     def assume_role(
         self,
-        source_profile: str,
+        source_profile: Optional[str],
         account_id: str,
         role_name: str,
         region: Optional[str] = None,
@@ -89,7 +89,7 @@ class AWSClient:
         The source profile must have permission to assume the target role.
 
         Args:
-            source_profile: AWS profile with permission to assume roles.
+            source_profile: AWS profile with permission to assume roles (None uses the default chain).
             account_id: Target AWS account ID.
             role_name: IAM role name to assume in the target account.
             region: AWS region for the new session.
@@ -144,17 +144,40 @@ class AWSClient:
 
     def list_organization_accounts(
         self,
-        management_profile: str,
+        management_profile: Optional[str],
     ) -> list[dict[str, str]]:
         """List all active accounts in an AWS Organization.
 
         Args:
             management_profile: AWS profile for the management account
                                 with organizations:ListAccounts permission.
+                                None uses the default credential chain.
 
         Returns:
             List of dicts with 'id', 'name', 'email' for each active account.
-        """
-        accounts: list[dict[str, str]] = []
 
+        Raises:
+            AWSClientError: If Organizations cannot be listed (no permission,
+                not a management account, or no credentials).
+        """
+        # Organizations is a global service served from us-east-1.
+        session = self.get_session(profile=management_profile, region="us-east-1")
+        accounts: list[dict[str, str]] = []
+        try:
+            paginator = session.client("organizations", config=DEFAULT_BOTO_CONFIG).get_paginator("list_accounts")
+            for page in paginator.paginate():
+                for account in page["Accounts"]:
+                    if account.get("Status") != "ACTIVE":
+                        continue
+                    accounts.append(
+                        {
+                            "id": str(account["Id"]),
+                            "name": str(account.get("Name", account["Id"])),
+                            "email": str(account.get("Email", "")),
+                        }
+                    )
+        except (BotoCoreError, ClientError) as e:
+            raise AWSClientError(
+                f"Could not list AWS Organizations accounts with profile '{management_profile or 'default'}': {e}"
+            ) from e
         return accounts

@@ -146,25 +146,68 @@ class Scanner:
 
     def scan_organization(
         self,
-        management_profile: str,
+        management_profile: Optional[str],
         role_name: str,
         region: str = "us-east-1",
         check_names: Optional[list[str]] = None,
     ) -> ScanResults:
-        """Scan all accounts in an AWS Organization.
+        """Scan all active accounts in an AWS Organization.
+
+        Lists the accounts from the management account, assumes ``role_name``
+        in each one and runs the checks. An account whose role cannot be
+        assumed is reported with an error and no findings; the other accounts
+        still run.
 
         Args:
-            management_profile: AWS profile for the management account.
+            management_profile: AWS profile for the management account
+                                (None uses the default credential chain).
             role_name: IAM role name to assume in each member account.
             region: AWS region to scan.
             check_names: Optional list of specific check names to run.
 
         Returns:
             ScanResults with findings from all member accounts.
+
+        Raises:
+            AWSClientError: If the account list cannot be read.
         """
         results = ScanResults()
 
-        console.print("[yellow]Organization scan not yet implemented. Use --profiles instead.[/yellow]")
+        accounts = self.aws_client.list_organization_accounts(management_profile)
+        console.print(f"Found [bold]{len(accounts)}[/bold] active account(s) in the organization")
+
+        for account in accounts:
+            console.print(f"[bold]Scanning account:[/bold] {account['name']} ({account['id']}, {region})")
+            try:
+                session = self.aws_client.assume_role(
+                    source_profile=management_profile,
+                    account_id=account["id"],
+                    role_name=role_name,
+                    region=region,
+                )
+            except AWSClientError as e:
+                console.print(f"  [red]Skipped: {e}[/red]")
+                results.accounts.append(
+                    AccountResults(
+                        account_id=account["id"],
+                        account_name=account["name"],
+                        profile=management_profile or "",
+                        region=region,
+                        errors=[f"Scan skipped: {e}"],
+                    )
+                )
+                continue
+            results.accounts.append(
+                self._scan_with_session(
+                    session=session,
+                    account_id=account["id"],
+                    account_name=account["name"],
+                    profile=management_profile or "",
+                    region=region,
+                    check_names=check_names,
+                )
+            )
+
         return results
 
     def _scan_account(
