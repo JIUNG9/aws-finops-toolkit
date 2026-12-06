@@ -47,6 +47,9 @@ Notable changes to this project. Format follows
 
 ### Removed
 
+- `finops watch`. It printed the schedule it was given, scanned nothing and exited 0, so a cron job
+  or CI step that called it looked healthy. Run `finops scan` from cron or a CI schedule instead;
+  `examples/ci-integration.md` has a GitHub Actions workflow.
 - The `finops preflight` command, `finops.preflight`, the `preflight:` section of
   `config/default.yaml`, and `PreflightConfig` / `ServiceConfig` in `finops.config`. The command
   made no AWS or APM calls (`session` was `None`; every check returned an empty default), so it

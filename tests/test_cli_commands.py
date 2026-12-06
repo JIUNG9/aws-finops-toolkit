@@ -1,4 +1,4 @@
-"""CLI surface: the removed `preflight` command stays gone, and old configs still load."""
+"""CLI surface: the removed `preflight` and `watch` commands stay gone, and old configs still load."""
 
 from __future__ import annotations
 
@@ -16,6 +16,14 @@ def test_preflight_command_is_gone() -> None:
 
     assert result.exit_code == 2
     assert "No such command 'preflight'" in result.output
+
+
+def test_watch_command_is_gone() -> None:
+    """`finops watch` printed a schedule, ran nothing and exited 0, so a cron job calling it looked healthy."""
+    result = CliRunner().invoke(main, ["watch", "--schedule", "0 8 * * 1", "--profile", "acme-dev"])
+
+    assert result.exit_code == 2
+    assert "No such command 'watch'" in result.output
 
 
 def test_config_with_old_preflight_section_still_loads(tmp_path: Path) -> None:
