@@ -3,7 +3,6 @@
 Provides these commands:
   - scan:      Run cost optimization checks against AWS accounts
   - report:    Generate reports from scan results (HTML, CSV, JSON)
-  - watch:     Schedule periodic scans with cron-like scheduling
   - dashboard: Launch the web UI
 """
 
@@ -242,61 +241,6 @@ def report(
         report_gen.generate_json(scan_data, output_path)
 
     console.print(f"[green]Report generated: {output_path}[/green]")
-
-
-@main.command()
-@click.option(
-    "--schedule",
-    type=str,
-    default="0 8 * * 1",
-    help="Cron expression for scan schedule. Default: every Monday at 8am.",
-)
-@click.option(
-    "--profile", "-p",
-    type=str,
-    default=None,
-    help="AWS profile name to scan.",
-)
-@click.option(
-    "--format", "-f",
-    "output_format",
-    type=click.Choice(["json", "csv", "html"]),
-    default="html",
-    help="Report output format for each scheduled run.",
-)
-@click.option(
-    "--output-dir",
-    type=click.Path(),
-    default="./finops-reports",
-    help="Directory to store periodic reports.",
-)
-@click.pass_context
-def watch(
-    ctx: click.Context,
-    schedule: str,
-    profile: Optional[str],
-    output_format: str,
-    output_dir: str,
-) -> None:
-    """Schedule periodic scans with cron-like scheduling.
-
-    Examples:
-
-        finops watch --schedule "0 8 * * 1" --profile production
-
-        finops watch --schedule "0 6 * * *" --profile prod --format html
-    """
-    # TODO: Implement cron-like scheduling using sched or APScheduler
-    # For now, print the intended schedule and exit
-    console.print("[bold]Watch mode[/bold]")
-    console.print(f"  Schedule: {schedule}")
-    console.print(f"  Profile:  {profile or 'default'}")
-    console.print(f"  Format:   {output_format}")
-    console.print(f"  Output:   {output_dir}/")
-    console.print()
-    console.print("[yellow]Watch mode is not yet implemented.[/yellow]")
-    console.print("Tip: Use 'finops scan' with a system cron job or GitHub Actions schedule instead.")
-    console.print("See examples/ci-integration.md for a GitHub Actions workflow.")
 
 
 @main.command()
