@@ -105,10 +105,10 @@ class ElastiCacheSchedulingCheck(BaseCheck):
             name = self.get_resource_name(member_tags[0])
             label = name if name != "(unnamed)" else group_id
 
-            # Step 3: cost. Unknown node types price at 0 and are skipped
-            # rather than reported with a made-up number.
+            # Step 3: cost. A node type missing from the price table has no
+            # known cost, so it is skipped rather than reported with $0 savings.
             monthly_cost = self._estimate_monthly_cost(node_type, num_nodes)
-            if monthly_cost == 0:
+            if monthly_cost is None:
                 continue
             savings = monthly_cost * OFF_HOURS_SAVINGS_RATIO
 
@@ -157,7 +157,7 @@ class ElastiCacheSchedulingCheck(BaseCheck):
             out.append(resp.get("TagList", []))
         return out
 
-    def _estimate_monthly_cost(self, node_type: str, num_nodes: int) -> float:
+    def _estimate_monthly_cost(self, node_type: str, num_nodes: int) -> float | None:
         """Estimate monthly cost for an ElastiCache cluster.
 
         Args:
@@ -165,10 +165,10 @@ class ElastiCacheSchedulingCheck(BaseCheck):
             num_nodes: Number of cache nodes in the cluster.
 
         Returns:
-            Estimated monthly cost in USD.
+            Estimated monthly cost in USD, or None if the node type is not in
+            ELASTICACHE_NODE_PRICING.
         """
         hourly = ELASTICACHE_NODE_PRICING.get(node_type)
         if hourly is None:
-            # TODO: Fall back to AWS Pricing API
-            return 0.0
+            return None
         return hourly * HOURS_PER_MONTH * num_nodes

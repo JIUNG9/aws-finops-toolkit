@@ -114,7 +114,7 @@ class TestElastiCacheSchedulingCheck:
 
     def test_estimate_monthly_cost_unknown(self, default_config: FinOpsConfig) -> None:
         check = ElastiCacheSchedulingCheck(config=default_config)
-        assert check._estimate_monthly_cost("cache.unknown.type", num_nodes=1) == 0.0
+        assert check._estimate_monthly_cost("cache.unknown.type", num_nodes=1) is None
 
     def test_run_returns_list(self, default_config: FinOpsConfig, mock_session: MagicMock) -> None:
         check = ElastiCacheSchedulingCheck(config=default_config)
