@@ -18,6 +18,7 @@ Notable changes to this project. Format follows
 
 ### Fixed
 
+- mypy `python_version` is 3.10, matching `requires-python`. It was 3.9, so mypy printed "Python 3.9 is not supported" on every run.
 - `ElastiCacheSchedulingCheck._estimate_monthly_cost` returns `None` for a node type missing from the price
   table. It returned `0.0`, which looks like a real free cluster. The check already skipped these clusters;
   the removed TODO about a Pricing API fallback is not planned.
