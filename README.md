@@ -241,9 +241,10 @@ POST /api/v1/incidents                 Record incident + user impact
 
 In order of what unblocks the most:
 
-1. **Pricing from the API.** Several modules carry a hardcoded price table with a
-   `TODO: Fall back to AWS Pricing API`. Fine for a demo, wrong the moment a region or
-   instance family isn't in the table.
+1. **Prices for regions other than us-east-1.** The savings estimates in `checks/` (EBS, Elastic IP,
+   snapshots, load balancers, NAT gateways, S3, ElastiCache) use fixed us-east-1 price tables and
+   do not call the AWS Pricing API. In other regions the dollar figures are approximate. An
+   ElastiCache node type missing from the table is skipped, not priced at 0.
 2. **A pre-change safety check against live resources.** The old `finops preflight` command was removed because it printed a verdict without querying AWS.
 
 ## Development
