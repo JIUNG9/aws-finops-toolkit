@@ -18,6 +18,7 @@ Notable changes to this project. Format follows
 
 ### Fixed
 
+- `nat_gateway` reads `thresholds.nat_idle_days` for its CloudWatch window and the monthly extrapolation. The setting existed in `config/default.yaml` (14) and was ignored; the check always used 7 days. The default window is now 14 days, so default-config scans flag a gateway only after 14 days with no traffic. The finding detail `bytes_processed_7d` is now `bytes_processed_window`, plus `window_days`. A value below 1 raises `ValueError`.
 - mypy `python_version` is 3.10, matching `requires-python`. It was 3.9, so mypy printed "Python 3.9 is not supported" on every run.
 - `ElastiCacheSchedulingCheck._estimate_monthly_cost` returns `None` for a node type missing from the price
   table. It returned `0.0`, which looks like a real free cluster. The check already skipped these clusters;

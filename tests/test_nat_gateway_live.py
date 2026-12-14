@@ -11,6 +11,7 @@ else — NAT Gateways, VPCs, tags, pagination — is real moto.
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -70,7 +71,7 @@ def check() -> NATGatewayCheck:
 
 @mock_aws
 def test_unused_nat_gateway_is_flagged_for_deletion(check: NATGatewayCheck) -> None:
-    """0 bytes over 7 days means nothing is routing through it — delete, don't downsize."""
+    """0 bytes over the idle window means nothing is routing through it — delete, don't downsize."""
     session = boto3.Session(region_name=REGION)
     ec2 = session.client("ec2", region_name=REGION)
     nat_id = _make_nat(
@@ -102,9 +103,9 @@ def test_nonprod_nat_gateway_is_flagged_for_nat_instance(check: NATGatewayCheck)
         nat_tags=[{"Key": "Name", "Value": "dev-nat"}],
     )
 
-    seven_day_gb = 14.0
+    window_gb = 14.0
     results = check.run(
-        _SessionWithFakeCloudWatch(session, seven_day_gb * (1024**3)), REGION
+        _SessionWithFakeCloudWatch(session, window_gb * (1024**3)), REGION
     )
 
     assert len(results) == 1
@@ -113,8 +114,8 @@ def test_nonprod_nat_gateway_is_flagged_for_nat_instance(check: NATGatewayCheck)
     assert "NAT Instance" in r.recommended_action
     assert r.severity == "medium"
     assert r.details["reason"] == "non_production"
-    # 14 GB over 7 days extrapolates to 60 GB/month.
-    assert r.details["monthly_data_gb"] == pytest.approx(60.0, rel=0.01)
+    # The default window is 14 days: 14 GB extrapolates to 30 GB/month.
+    assert r.details["monthly_data_gb"] == pytest.approx(30.0, rel=0.01)
     # Savings is fixed + data cost, minus the t3.nano.
     assert r.estimated_monthly_savings == pytest.approx(
         r.current_monthly_cost - NAT_INSTANCE_MONTHLY_COST
@@ -197,3 +198,48 @@ def test_missing_cloudwatch_datapoints_treated_as_unused(check: NATGatewayCheck)
 
     assert len(results) == 1
     assert results[0].details["reason"] == "unused"
+
+
+@mock_aws
+def test_nat_idle_days_sets_the_metric_window_and_extrapolation() -> None:
+    """`thresholds.nat_idle_days` was ignored: the window was a fixed 7 days."""
+    config = FinOpsConfig()
+    config.thresholds["nat_idle_days"] = 30
+    session = boto3.Session(region_name=REGION)
+    ec2 = session.client("ec2", region_name=REGION)
+    _make_nat(
+        ec2,
+        vpc_tags=[{"Key": "Environment", "Value": "dev"}],
+        nat_tags=[{"Key": "Name", "Value": "dev-nat"}],
+    )
+    fake = _SessionWithFakeCloudWatch(session, 30 * (1024**3))
+
+    results = NATGatewayCheck(config).run(fake, REGION)
+
+    kwargs = fake._cw.get_metric_statistics.call_args.kwargs
+    assert kwargs["Period"] == 86400 * 30
+    assert kwargs["EndTime"] - kwargs["StartTime"] == timedelta(days=30)
+    # 30 GB over a 30-day window is 30 GB/month.
+    assert results[0].details["monthly_data_gb"] == pytest.approx(30.0, rel=0.01)
+
+
+@mock_aws
+def test_unused_finding_names_the_configured_window() -> None:
+    config = FinOpsConfig()
+    config.thresholds["nat_idle_days"] = 3
+    session = boto3.Session(region_name=REGION)
+    ec2 = session.client("ec2", region_name=REGION)
+    _make_nat(ec2, vpc_tags=[], nat_tags=[{"Key": "Name", "Value": "x"}])
+
+    results = NATGatewayCheck(config).run(_SessionWithFakeCloudWatch(session, 0), REGION)
+
+    assert "0 bytes processed in 3 days" in results[0].recommended_action
+    assert results[0].details["window_days"] == 3
+
+
+@pytest.mark.parametrize("bad", [0, -5])
+def test_nat_idle_days_below_one_is_rejected(bad: int) -> None:
+    config = FinOpsConfig()
+    config.thresholds["nat_idle_days"] = bad
+    with pytest.raises(ValueError, match="nat_idle_days"):
+        NATGatewayCheck(config).run(MagicMock(), REGION)
