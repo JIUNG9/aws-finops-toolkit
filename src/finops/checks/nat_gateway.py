@@ -8,9 +8,9 @@ the same job at a fraction of the cost.
 This check:
   1. Lists all NAT Gateways in the account
   2. Flags NAT Gateways in non-production VPCs (based on tags)
-  3. Detects unused NAT Gateways (0 bytes processed over 7 days)
+  3. Detects unused NAT Gateways (0 bytes processed over `nat_idle_days`, default 14)
   4. Calculates cost difference vs NAT Instance alternative
-  5. Estimates data processing costs from CloudWatch metrics
+  5. Estimates data processing costs from CloudWatch metrics over the same window
 
 Typical savings: $28-45/month per NAT Gateway replaced or removed.
 
@@ -60,6 +60,12 @@ class NATGatewayCheck(BaseCheck):
         """
         results: list[CheckResult] = []
 
+        idle_days = int(self.config.thresholds.get("nat_idle_days", 14))
+        if idle_days < 1:
+            raise ValueError(
+                f"thresholds.nat_idle_days must be at least 1, got {idle_days}"
+            )
+
         ec2_client = session.client("ec2", region_name=region)
         cw_client = session.client("cloudwatch", region_name=region)
 
@@ -87,7 +93,7 @@ class NATGatewayCheck(BaseCheck):
 
             # Step 3: Check CloudWatch for bytes processed (detect unused)
             end_time = datetime.now(timezone.utc)
-            start_time = end_time - timedelta(days=7)
+            start_time = end_time - timedelta(days=idle_days)
 
             bytes_out = cw_client.get_metric_statistics(
                 Namespace="AWS/NATGateway",
@@ -97,7 +103,7 @@ class NATGatewayCheck(BaseCheck):
                 ],
                 StartTime=start_time,
                 EndTime=end_time,
-                Period=86400 * 7,  # 7-day aggregate
+                Period=86400 * idle_days,  # one aggregate over the window
                 Statistics=["Sum"],
             )
 
@@ -114,12 +120,15 @@ class NATGatewayCheck(BaseCheck):
                     resource_id=nat_id,
                     resource_name=name or f"VPC: {vpc_id}",
                     current_monthly_cost=NAT_GATEWAY_MONTHLY_FIXED,
-                    recommended_action="Delete — 0 bytes processed in 7 days",
+                    recommended_action=(
+                        f"Delete — 0 bytes processed in {idle_days} days"
+                    ),
                     estimated_monthly_savings=NAT_GATEWAY_MONTHLY_FIXED,
                     severity="high",
                     details={
                         "vpc_id": vpc_id,
-                        "bytes_processed_7d": 0,
+                        "bytes_processed_window": 0,
+                        "window_days": idle_days,
                         "reason": "unused",
                     },
                 ))
@@ -132,8 +141,8 @@ class NATGatewayCheck(BaseCheck):
 
             if not is_prod:
                 # Estimate total monthly cost including data processing
-                # Extrapolate 7-day data to monthly
-                monthly_gb = total_gb * (30 / 7)
+                # Extrapolate the window's data to a 30-day month
+                monthly_gb = total_gb * (30 / idle_days)
                 data_cost = monthly_gb * NAT_GATEWAY_PER_GB_COST
                 total_monthly = NAT_GATEWAY_MONTHLY_FIXED + data_cost
 
