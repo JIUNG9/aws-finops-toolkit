@@ -172,8 +172,23 @@ class TestPages:
     async def test_all_pages_render(self, client):
         pages = ["/", "/scans", "/findings", "/error-budgets", "/budgets",
                  "/costs", "/services", "/recommendations", "/incidents",
-                 "/alerts", "/settings", "/import-export", "/onboarding"]
+                 "/settings", "/import-export", "/onboarding"]
         for page in pages:
             r = await client.get(page)
             assert r.status_code == 200, \
                 f"Page {page} returned {r.status_code}"
+
+
+class TestAlertsRemoved:
+    """Alerts stored a webhook URL and never sent anything; the feature was removed."""
+
+    @pytest.mark.asyncio
+    async def test_alerts_page_and_api_are_gone(self, client):
+        assert (await client.get("/alerts")).status_code == 404
+        assert (await client.get("/api/v1/alerts")).status_code == 404
+        assert (await client.post("/api/v1/alerts")).status_code == 404
+
+    @pytest.mark.asyncio
+    async def test_nav_has_no_alerts_link(self, client):
+        r = await client.get("/")
+        assert 'href="/alerts"' not in r.text
