@@ -89,7 +89,6 @@ async def incidents_page(request: Request, db: Database = Depends(get_db)):
     return templates.TemplateResponse(request, "pages/incidents.html", {"incidents": incidents})
 
 
-
 @router.get("/import-export", response_class=HTMLResponse)
 async def import_export_page(request: Request):
     return templates.TemplateResponse(request, "pages/import_export.html", {})
