@@ -4,19 +4,11 @@
 # CLI flags override these settings.
 
 thresholds:
-  ec2_cpu_avg_percent: 20       # Flag EC2 instances with avg CPU below this %
-  ec2_lookback_days: 14         # CloudWatch metrics lookback window (days)
   snapshot_age_days: 90         # Flag EBS snapshots older than this (days)
   unattached_volume_grace_days: 7  # Skip unattached EBS volumes younger than this (days)
   idle_lb_days: 7               # Flag load balancers with no traffic for this many days
   stopped_instance_days: 7      # Flag stopped EC2 instances older than this (days)
   nat_idle_days: 14             # Flag NAT Gateways with 0 bytes for this many days
-  workspace_stale_days: 30      # Flag WorkSpaces stopped/unhealthy for this many days
-  storage_gw_idle_days: 30      # Flag Storage Gateways with 0 activity for this many days
-  log_inactive_days: 90         # Flag log groups with no events for this many days
-  log_retention_non_prod_days: 90   # Max retention for non-prod log groups
-  log_retention_prod_days: 365  # Max retention for production log groups
-  log_ingestion_threshold_gb: 100   # Flag log groups ingesting more than this GB/month
   s3_large_bucket_gb: 100       # Minimum bucket size (GB) to flag for lifecycle optimization
 
 # AWS accounts to scan. Leave empty to require --profile or --org CLI flags.

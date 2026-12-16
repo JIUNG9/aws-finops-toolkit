@@ -18,6 +18,7 @@ Notable changes to this project. Format follows
 
 ### Fixed
 
+- Removed 8 threshold keys that no check reads from `DEFAULT_THRESHOLDS` and `config/default.yaml`: `ec2_cpu_avg_percent`, `ec2_lookback_days`, `workspace_stale_days`, `storage_gw_idle_days`, `log_inactive_days`, `log_retention_non_prod_days`, `log_retention_prod_days`, `log_ingestion_threshold_gb`. They belonged to checks that were parked earlier, so changing them had no effect. A `finops.yaml` that still sets them loads as before and the values are ignored.
 - `nat_gateway` reads `thresholds.nat_idle_days` for its CloudWatch window and the monthly extrapolation. The setting existed in `config/default.yaml` (14) and was ignored; the check always used 7 days. The default window is now 14 days, so default-config scans flag a gateway only after 14 days with no traffic. The finding detail `bytes_processed_7d` is now `bytes_processed_window`, plus `window_days`. A value below 1 raises `ValueError`.
 - mypy `python_version` is 3.10, matching `requires-python`. It was 3.9, so mypy printed "Python 3.9 is not supported" on every run.
 - `ElastiCacheSchedulingCheck._estimate_monthly_cost` returns `None` for a node type missing from the price

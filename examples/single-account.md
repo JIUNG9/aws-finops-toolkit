@@ -58,7 +58,6 @@ Create `finops.yaml` in your project directory:
 
 ```yaml
 thresholds:
-  ec2_cpu_avg_percent: 15    # More aggressive: flag instances below 15% CPU
   snapshot_age_days: 60      # Flag snapshots older than 60 days
   idle_lb_days: 3            # Flag LBs idle for just 3 days
 

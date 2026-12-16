@@ -23,19 +23,11 @@ import yaml
 
 # Default thresholds — used when no config file is found
 DEFAULT_THRESHOLDS: dict[str, Any] = {
-    "ec2_cpu_avg_percent": 20,
-    "ec2_lookback_days": 14,
     "snapshot_age_days": 90,
     "unattached_volume_grace_days": 7,
     "idle_lb_days": 7,
     "stopped_instance_days": 7,
     "nat_idle_days": 14,
-    "workspace_stale_days": 30,
-    "storage_gw_idle_days": 30,
-    "log_inactive_days": 90,
-    "log_retention_non_prod_days": 90,
-    "log_retention_prod_days": 365,
-    "log_ingestion_threshold_gb": 100,
     "s3_large_bucket_gb": 100,
 }
 
