@@ -52,7 +52,7 @@ def create_app() -> FastAPI:
     # Register routes
     from finops.web.routes import (
         pages, accounts, scans, findings, error_budgets,
-        budgets, costs, services, ai, incidents, alerts, import_export,
+        budgets, costs, services, ai, incidents, import_export,
     )
 
     app.include_router(pages.router)
@@ -65,7 +65,6 @@ def create_app() -> FastAPI:
     app.include_router(services.router, prefix="/api/v1")
     app.include_router(ai.router, prefix="/api/v1")
     app.include_router(incidents.router, prefix="/api/v1")
-    app.include_router(alerts.router, prefix="/api/v1")
     app.include_router(import_export.router, prefix="/api/v1")
 
     @app.get("/api/v1/health")
