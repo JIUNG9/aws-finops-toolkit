@@ -108,6 +108,25 @@ class TestErrorBudgetsAPI:
         assert len(r.json()) == 4
 
 
+class TestBudgetsAPI:
+    @pytest.mark.asyncio
+    async def test_budget_summary_is_not_read_as_a_budget_id(self, client):
+        created = await client.post(
+            "/api/v1/budgets", json={"name": "team-a", "budget_amount": 1000}
+        )
+        assert created.status_code == 201
+
+        r = await client.get("/api/v1/budgets/summary")
+
+        assert r.status_code == 200
+        assert "team-a" in [b["name"] for b in r.json()]
+
+    @pytest.mark.asyncio
+    async def test_unknown_budget_id_is_404(self, client):
+        r = await client.get("/api/v1/budgets/does-not-exist")
+        assert r.status_code == 404
+
+
 class TestCostsAPI:
     @pytest.mark.asyncio
     async def test_cost_overview(self, client):
