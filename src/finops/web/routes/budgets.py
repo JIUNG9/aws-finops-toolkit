@@ -39,6 +39,15 @@ async def create_budget(body: BudgetCreate, db: Database = Depends(get_db)):
     return await db.fetchone("SELECT * FROM budgets WHERE id = ?", (budget_id,))
 
 
+# Declared before /budgets/{budget_id}: FastAPI matches in order, so a static
+# path after the parameterized one is read as a budget id.
+@router.get("/budgets/summary")
+async def budget_summary(db: Database = Depends(get_db)):
+    return await db.fetchall(
+        "SELECT * FROM budgets ORDER BY status DESC, actual_amount DESC"
+    )
+
+
 @router.get("/budgets/{budget_id}", response_model=BudgetOut)
 async def get_budget(budget_id: str, db: Database = Depends(get_db)):
     row = await db.fetchone("SELECT * FROM budgets WHERE id = ?", (budget_id,))
@@ -52,11 +61,4 @@ async def get_budget_snapshots(budget_id: str, db: Database = Depends(get_db)):
     return await db.fetchall(
         "SELECT * FROM budget_snapshots WHERE budget_id = ? ORDER BY snapshot_date",
         (budget_id,),
-    )
-
-
-@router.get("/budgets/summary")
-async def budget_summary(db: Database = Depends(get_db)):
-    return await db.fetchall(
-        "SELECT * FROM budgets ORDER BY status DESC, actual_amount DESC"
     )
