@@ -1,5 +1,6 @@
 """API endpoint smoke tests."""
 
+import json
 import tempfile
 from pathlib import Path
 
@@ -211,3 +212,45 @@ class TestAlertsRemoved:
     async def test_nav_has_no_alerts_link(self, client):
         r = await client.get("/")
         assert 'href="/alerts"' not in r.text
+
+
+class TestImportAPI:
+    @staticmethod
+    async def _post(client, payload: bytes):
+        return await client.post("/api/v1/import", files={"file": ("data.json", payload, "application/json")})
+
+    @pytest.mark.asyncio
+    async def test_invalid_json_is_400(self, client):
+        r = await self._post(client, b"{not json")
+        assert r.status_code == 400
+        assert "not valid JSON" in r.json()["detail"]
+
+    @pytest.mark.asyncio
+    async def test_non_list_is_400(self, client):
+        r = await self._post(client, b'{"id": "f1", "check_name": "x"}')
+        assert r.status_code == 400
+
+    @pytest.mark.asyncio
+    async def test_row_without_id_is_400_and_imports_nothing(self, client):
+        rows = b'[{"id": "imp-1", "check_name": "ebs"}, {"check_name": "ebs"}]'
+        r = await self._post(client, rows)
+        assert r.status_code == 400
+        assert "Row 1" in r.json()["detail"]
+        found = await client.get("/api/v1/findings")
+        assert "imp-1" not in found.text
+
+    @pytest.mark.asyncio
+    async def test_unrecognised_rows_are_400(self, client):
+        r = await self._post(client, b'[{"id": "s1", "status": "completed"}]')
+        assert r.status_code == 400
+
+    @pytest.mark.asyncio
+    async def test_valid_findings_import(self, client):
+        # scan_id and account_id are foreign keys, so reuse the seeded ones.
+        seeded = (await client.get("/api/v1/findings")).json()
+        seeded = seeded["items"] if isinstance(seeded, dict) else seeded
+        row = {"id": "imp-ok", "check_name": "ebs", "resource_id": "vol-1",
+               "scan_id": seeded[0]["scan_id"], "account_id": seeded[0]["account_id"]}
+        r = await self._post(client, json.dumps([row]).encode())
+        assert r.status_code == 200
+        assert r.json()["imported"]["findings"] == 1

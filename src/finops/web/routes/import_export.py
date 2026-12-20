@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from fastapi import APIRouter, Depends, UploadFile, File
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 
 from finops.db.database import Database
@@ -40,13 +40,32 @@ async def export_budgets(db: Database = Depends(get_db)):
 @router.post("/import")
 async def import_data(file: UploadFile = File(...), db: Database = Depends(get_db)):
     content = await file.read()
-    data = json.loads(content)
+    try:
+        data = json.loads(content)
+    except (ValueError, RecursionError) as exc:
+        raise HTTPException(status_code=400, detail=f"File is not valid JSON: {exc}") from exc
 
     imported = {"scans": 0, "findings": 0, "error_budgets": 0, "budgets": 0}
 
-    if isinstance(data, list) and data:
+    if not isinstance(data, list):
+        raise HTTPException(status_code=400, detail="Expected a JSON list of findings or error budgets")
+
+    if data:
+        # Check every row before the first insert, so a bad row in the middle
+        # does not leave half the file imported.
+        for position, row in enumerate(data):
+            if not isinstance(row, dict) or not row.get("id"):
+                raise HTTPException(status_code=400, detail=f"Row {position} must be an object with an id")
         sample = data[0]
+        if "check_name" not in sample and "slo_target_pct" not in sample:
+            raise HTTPException(
+                status_code=400,
+                detail="Only findings (check_name) and error budgets (slo_target_pct) can be imported",
+            )
         if "check_name" in sample:
+            for position, row in enumerate(data):
+                if "check_name" not in row:
+                    raise HTTPException(status_code=400, detail=f"Row {position} has no check_name")
             for row in data:
                 await db.execute(
                     """INSERT OR IGNORE INTO findings (id, scan_id, account_id, check_name,
@@ -60,7 +79,7 @@ async def import_data(file: UploadFile = File(...), db: Database = Depends(get_d
                      row.get("recommended_action", ""), row.get("status", "open")),
                 )
                 imported["findings"] += 1
-        elif "slo_target_pct" in sample:
+        else:
             for row in data:
                 await db.execute(
                     """INSERT OR IGNORE INTO error_budgets (id, service_id, period_type,
