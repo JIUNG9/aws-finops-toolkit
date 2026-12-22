@@ -254,3 +254,29 @@ class TestImportAPI:
         r = await self._post(client, json.dumps([row]).encode())
         assert r.status_code == 200
         assert r.json()["imported"]["findings"] == 1
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field", ["scan_id", "account_id"])
+    async def test_finding_with_unknown_reference_is_400_and_imports_nothing(self, client, field):
+        seeded = (await client.get("/api/v1/findings")).json()
+        seeded = seeded["items"] if isinstance(seeded, dict) else seeded
+        good = {"id": "imp-good", "check_name": "ebs",
+                "scan_id": seeded[0]["scan_id"], "account_id": seeded[0]["account_id"]}
+        for bad_value in ("no-such-id", None, ["x"]):
+            bad = {**good, "id": "imp-bad", field: bad_value}
+            r = await self._post(client, json.dumps([good, bad]).encode())
+            assert r.status_code == 400
+            assert f"Row 1: {field}" in r.json()["detail"]
+        found = await client.get("/api/v1/findings")
+        assert "imp-good" not in found.text
+
+    @pytest.mark.asyncio
+    async def test_error_budget_import_checks_the_service(self, client):
+        seeded = (await client.get("/api/v1/export/error-budgets")).json()
+        row = {**seeded[0], "id": "imp-eb"}
+        r = await self._post(client, json.dumps([{**row, "service_id": "no-such-id"}]).encode())
+        assert r.status_code == 400
+        assert "Row 0: service_id" in r.json()["detail"]
+        r = await self._post(client, json.dumps([row]).encode())
+        assert r.status_code == 200
+        assert r.json()["imported"]["error_budgets"] == 1

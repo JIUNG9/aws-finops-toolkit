@@ -18,6 +18,7 @@ Notable changes to this project. Format follows
 
 ### Fixed
 
+- `POST /api/v1/import` returns 400 when a finding names a `scan_id` or `account_id` that is not in the database, or an error budget names an unknown `service_id`. The message gives the row and the field, and nothing from the file is imported. Before, these returned 500 (a foreign key failure).
 - `POST /api/v1/import` returns 400 with a reason for a file that is not JSON, is not a list, has a row without an `id`, or holds rows that are neither findings nor error budgets. Before, these returned 500 (a `KeyError` or `JSONDecodeError`), and the last case returned 200 with all counts 0. Rows are checked before the first insert, so a bad row no longer leaves a partial import.
 - `GET /api/v1/budgets/summary` returned 404 "Budget not found" because the route was declared after
   `/budgets/{budget_id}`, which matched `summary` as a budget id. The route is now declared first.
