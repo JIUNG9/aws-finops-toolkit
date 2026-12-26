@@ -16,11 +16,13 @@ Management Account (111111111111)
 
 1. AWS Organizations set up with a management account
 2. A read-only IAM role deployed to all member accounts
-3. Management account profile configured in AWS CLI
+3. Management account profile configured in AWS CLI, allowed to call `organizations:ListAccounts` and `sts:AssumeRole`
+4. The toolkit installed from source, as in [single-account.md](single-account.md#setup)
 
 ## Step 1: Create the IAM Role in Member Accounts
 
-Deploy this IAM role to each member account (via CloudFormation StackSets or Terraform):
+Deploy this IAM role to each member account (via CloudFormation StackSets or Terraform). `--org` scans the management
+account too, so create the role there as well; service-managed StackSets do not deploy to it.
 
 ```json
 {
@@ -49,9 +51,35 @@ Deploy this IAM role to each member account (via CloudFormation StackSets or Ter
                         }
                     ]
                 },
-                "ManagedPolicyArns": [
-                    "arn:aws:iam::aws:policy/ViewOnlyAccess",
-                    "arn:aws:iam::aws:policy/CloudWatchReadOnlyAccess"
+                "Policies": [
+                    {
+                        "PolicyName": "FinOpsToolkitRead",
+                        "PolicyDocument": {
+                            "Version": "2012-10-17",
+                            "Statement": [
+                                {
+                                    "Effect": "Allow",
+                                    "Action": [
+                                        "cloudwatch:GetMetricStatistics",
+                                        "ec2:DescribeAddresses",
+                                        "ec2:DescribeImages",
+                                        "ec2:DescribeInstances",
+                                        "ec2:DescribeNatGateways",
+                                        "ec2:DescribeSnapshots",
+                                        "ec2:DescribeVolumes",
+                                        "ec2:DescribeVpcs",
+                                        "elasticache:DescribeCacheClusters",
+                                        "elasticache:ListTagsForResource",
+                                        "elasticloadbalancing:DescribeLoadBalancers",
+                                        "s3:GetBucketLocation",
+                                        "s3:GetLifecycleConfiguration",
+                                        "s3:ListAllMyBuckets"
+                                    ],
+                                    "Resource": "*"
+                                }
+                            ]
+                        }
+                    }
                 ]
             }
         }
@@ -72,11 +100,11 @@ region = us-east-1
 ## Step 3: Scan via Organizations
 
 ```bash
-# Scan all member accounts
+# Scan all active accounts
 finops scan --org --management-profile mgmt --role-name FinOpsReadOnly
 
 # Scan with specific checks only
-finops scan --org --management-profile mgmt --role-name FinOpsReadOnly --checks ec2_rightsizing,unused_resources
+finops scan --org --management-profile mgmt --role-name FinOpsReadOnly --checks elasticache_scheduling,unused_resources
 
 # Save results and generate a report
 finops scan --org --management-profile mgmt --role-name FinOpsReadOnly --output org-scan.json
@@ -116,11 +144,8 @@ Or configure them in `finops.yaml`:
 ```yaml
 accounts:
   - profile: dev
-    name: Development (222222222222)
   - profile: staging
-    name: Staging (333333333333)
   - profile: production
-    name: Production (444444444444)
 
 checks:
   nat_gateway: true
@@ -129,25 +154,12 @@ checks:
 ```
 
 ```bash
-finops scan --config finops.yaml
+# --config goes before the subcommand. ./finops.yaml is also picked up without it.
+finops --config finops.yaml scan
 ```
 
 ## Output
 
-The report will show findings grouped by account:
-
-```
-  Account: 222222222222 (Development)
-  Region:  us-east-1
-  Findings: 5 | Savings: $340.00/mo
-
-  Account: 333333333333 (Staging)
-  Region:  us-east-1
-  Findings: 3 | Savings: $180.00/mo
-
-  Account: 444444444444 (Production)
-  Region:  us-east-1
-  Findings: 8 | Savings: $1,200.00/mo
-
-  Total Annual Savings: $20,640.00
-```
+The scan prints one panel per account, then a table of findings (or "No optimization opportunities found."), then a
+summary with total findings, monthly savings and annual savings. With `--profiles`, the name in brackets is the profile
+name; with `--org`, it is the account name from Organizations.
