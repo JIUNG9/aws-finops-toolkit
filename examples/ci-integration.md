@@ -31,13 +31,24 @@ jobs:
           python-version: '3.11'
 
       - name: Install aws-finops-toolkit
-        run: pip install aws-finops-toolkit
+        # The package is not on PyPI
+        run: pip install git+https://github.com/JIUNG9/aws-finops-toolkit.git
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::111111111111:role/GitHubActionsFinOps
           aws-region: us-east-1
+
+      # --profiles needs named profiles; a runner has none. Each one assumes the
+      # read-only role from multi-account.md with the OIDC credentials above.
+      - name: Write AWS profiles
+        run: |
+          mkdir -p ~/.aws
+          for entry in dev:222222222222 staging:333333333333 production:444444444444; do
+            printf '[profile %s]\nrole_arn = arn:aws:iam::%s:role/FinOpsReadOnly\ncredential_source = Environment\n' \
+              "${entry%%:*}" "${entry##*:}" >> ~/.aws/config
+          done
 
       - name: Run FinOps scan
         run: |
@@ -114,7 +125,23 @@ Create an IAM role that GitHub Actions can assume via OIDC:
 }
 ```
 
-Attach the ViewOnlyAccess and CloudWatchReadOnlyAccess managed policies, plus sts:AssumeRole for cross-account access.
+This role only needs to assume the `FinOpsReadOnly` role in each scanned account:
+
+```json
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": "sts:AssumeRole",
+            "Resource": "arn:aws:iam::*:role/FinOpsReadOnly"
+        }
+    ]
+}
+```
+
+Create `FinOpsReadOnly` in each scanned account as in [multi-account.md](multi-account.md#step-1-create-the-iam-role-in-member-accounts),
+with `111111111111` as `ManagementAccountId`.
 
 ## Customizing the Schedule
 
@@ -129,7 +156,8 @@ Common cron schedules:
 
 ## Tracking Savings Over Time
 
-Save scan results to a persistent store (S3, database) to track trends:
+Save scan results to a persistent store (S3, database) to track trends. The S3 step also needs `s3:PutObject` on the
+bucket for the GitHub Actions role:
 
 ```yaml
       - name: Upload to S3 for trend tracking

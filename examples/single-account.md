@@ -3,7 +3,8 @@
 ## Prerequisites
 
 1. AWS CLI configured with a named profile
-2. Profile must have read-only access (ViewOnlyAccess + CloudWatchReadOnlyAccess)
+2. The profile must allow the actions in [Minimum IAM Permissions](#minimum-iam-permissions)
+3. Python 3.10 or later
 
 ## Setup
 
@@ -11,8 +12,10 @@
 # Verify your profile works
 aws sts get-caller-identity --profile my-account
 
-# Install the toolkit
-pip install aws-finops-toolkit
+# Install from source (the package is not on PyPI)
+git clone https://github.com/JIUNG9/aws-finops-toolkit.git
+cd aws-finops-toolkit
+pip install -e .
 ```
 
 ## Run a Full Scan
@@ -21,13 +24,13 @@ pip install aws-finops-toolkit
 finops scan --profile my-account
 ```
 
-This runs all 7 checks against your account in the default region.
+This runs the 4 checks (`nat_gateway`, `unused_resources`, `elasticache_scheduling`, `s3_lifecycle`) in `us-east-1`. The profile's own region is not read; use `--region` to scan another one.
 
 ## Run Specific Checks Only
 
 ```bash
-# Just EC2 and unused resources
-finops scan --profile my-account --checks ec2_rightsizing,unused_resources
+# Just ElastiCache and unused resources
+finops scan --profile my-account --checks elasticache_scheduling,unused_resources
 
 # Just NAT Gateway check
 finops scan --profile my-account --checks nat_gateway
@@ -68,12 +71,13 @@ checks:
 ```
 
 ```bash
-finops scan --profile my-account --config finops.yaml
+# --config goes before the subcommand. ./finops.yaml is also picked up without it.
+finops --config finops.yaml scan --profile my-account
 ```
 
 ## Minimum IAM Permissions
 
-The following IAM policy provides the minimum permissions needed:
+The 4 checks call these read-only actions:
 
 ```json
 {
@@ -82,27 +86,27 @@ The following IAM policy provides the minimum permissions needed:
         {
             "Effect": "Allow",
             "Action": [
-                "ec2:DescribeInstances",
-                "ec2:DescribeVolumes",
+                "cloudwatch:GetMetricStatistics",
                 "ec2:DescribeAddresses",
-                "ec2:DescribeSnapshots",
+                "ec2:DescribeImages",
+                "ec2:DescribeInstances",
                 "ec2:DescribeNatGateways",
+                "ec2:DescribeSnapshots",
+                "ec2:DescribeVolumes",
                 "ec2:DescribeVpcs",
-                "ec2:DescribeReservedInstances",
-                "elasticloadbalancing:DescribeLoadBalancers",
                 "elasticache:DescribeCacheClusters",
                 "elasticache:ListTagsForResource",
-                "rds:DescribeDBInstances",
-                "rds:ListTagsForResource",
-                "autoscaling:DescribeAutoScalingGroups",
-                "eks:ListClusters",
-                "eks:ListNodegroups",
-                "eks:DescribeNodegroup",
-                "cloudwatch:GetMetricStatistics",
-                "sts:GetCallerIdentity"
+                "elasticloadbalancing:DescribeLoadBalancers",
+                "s3:GetBucketLocation",
+                "s3:GetLifecycleConfiguration",
+                "s3:ListAllMyBuckets"
             ],
             "Resource": "*"
         }
     ]
 }
 ```
+
+The AWS managed policies `ViewOnlyAccess` and `CloudWatchReadOnlyAccess` are not enough: they leave out
+`s3:GetBucketLocation`, `s3:GetLifecycleConfiguration` and `elasticache:ListTagsForResource`. Without those, the S3 and
+ElastiCache checks skip the resource and print no error.
