@@ -21,7 +21,10 @@ class OpenAIProvider(LLMProvider):
         try:
             import openai
         except ImportError:
-            raise ImportError("Install openai: pip install aws-finops-toolkit[ai]")
+            raise ImportError(
+                'Install openai: pip install "aws-finops-toolkit[ai] @ '
+                'git+https://github.com/JIUNG9/aws-finops-toolkit.git"'
+            )
 
         client = openai.AsyncOpenAI(api_key=self.api_key)
         messages = []

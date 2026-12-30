@@ -83,7 +83,7 @@ def main(ctx: click.Context, config: Optional[str]) -> None:
     "--checks",
     type=str,
     default=None,
-    help="Comma-separated list of checks to run (e.g., ec2_rightsizing,nat_gateway).",
+    help="Comma-separated list of checks to run (e.g., unused_resources,nat_gateway).",
 )
 @click.option(
     "--output", "-o",
@@ -109,7 +109,7 @@ def scan(
 
         finops scan --profile production
 
-        finops scan --profiles dev,staging,prod --checks ec2_rightsizing,nat_gateway
+        finops scan --profiles dev,staging,prod --checks unused_resources,nat_gateway
 
         finops scan --org --role-name FinOpsReadOnly --management-profile mgmt
     """
@@ -270,7 +270,14 @@ def dashboard(
         import uvicorn
     except ImportError:
         console.print("[red]Error:[/red] Web dependencies not installed.")
-        console.print("Run: pip install aws-finops-toolkit[web]")
+        # markup=False: rich would read "[web]" as a style tag and drop it.
+        # A clone with -e: a non-editable install ships without migrations/ and cannot start.
+        console.print(
+            'Run: git clone https://github.com/JIUNG9/aws-finops-toolkit.git && '
+            'cd aws-finops-toolkit && pip install -e ".[web]"',
+            markup=False,
+            soft_wrap=True,
+        )
         sys.exit(1)
 
     config: FinOpsConfig = ctx.obj["config"]
