@@ -17,13 +17,14 @@ from finops.llm.openai_provider import OpenAIProvider
 GIT_URL = "git+https://github.com/JIUNG9/aws-finops-toolkit.git"
 
 
-def test_dashboard_hint_keeps_the_extra_and_installs_from_git(monkeypatch):
+def test_dashboard_hint_keeps_the_extra_and_installs_from_a_clone(monkeypatch):
     monkeypatch.setitem(sys.modules, "uvicorn", None)  # makes the import fail
 
     result = CliRunner().invoke(main, ["dashboard"])
 
     assert result.exit_code == 1
-    assert f'pip install "aws-finops-toolkit[web] @ {GIT_URL}"' in result.output
+    assert "git clone https://github.com/JIUNG9/aws-finops-toolkit.git" in result.output
+    assert 'pip install -e ".[web]"' in result.output
 
 
 @pytest.mark.parametrize(

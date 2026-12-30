@@ -18,8 +18,9 @@ Notable changes to this project. Format follows
 
 ### Fixed
 
-- Install hints for the `web` and `ai` extras install from the Git URL; the package is not on PyPI.
-  The `finops dashboard` hint also printed without `[web]`, because the console read it as a style tag.
+- Install hints no longer name PyPI, where the package is not published. The `ai` extra installs from
+  the Git URL; `finops dashboard` says to clone and `pip install -e ".[web]"`. That hint also printed
+  without `[web]`, because the console read it as a style tag.
 - `finops scan --help` no longer gives the removed `ec2_rightsizing` as a `--checks` example.
 - `examples/`: install from source, run the 4 existing checks, put `--config` before the subcommand, and write the
   AWS profiles the CI example relies on. The IAM policies now list the actions the checks call.
