@@ -21,7 +21,10 @@ class ClaudeProvider(LLMProvider):
         try:
             import anthropic
         except ImportError:
-            raise ImportError("Install anthropic: pip install aws-finops-toolkit[ai]")
+            raise ImportError(
+                'Install anthropic: pip install "aws-finops-toolkit[ai] @ '
+                'git+https://github.com/JIUNG9/aws-finops-toolkit.git"'
+            )
 
         client = anthropic.AsyncAnthropic(api_key=self.api_key)
         response = await client.messages.create(
