@@ -271,7 +271,6 @@ def dashboard(
     except ImportError:
         console.print("[red]Error:[/red] Web dependencies not installed.")
         # markup=False: rich would read "[web]" as a style tag and drop it.
-        # A clone with -e: a non-editable install ships without migrations/ and cannot start.
         console.print(
             'Run: git clone https://github.com/JIUNG9/aws-finops-toolkit.git && '
             'cd aws-finops-toolkit && pip install -e ".[web]"',
