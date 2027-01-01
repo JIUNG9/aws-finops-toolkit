@@ -228,7 +228,7 @@ class ReportGenerator:
             output_path: Path to write the HTML file.
         """
         # Try to load the external template
-        template_dir = Path(__file__).parent.parent.parent / "templates"
+        template_dir = Path(__file__).parent / "templates"
         template_file = template_dir / "report.html.j2"
 
         if template_file.exists():

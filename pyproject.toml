@@ -70,7 +70,13 @@ Issues = "https://github.com/JIUNG9/aws-finops-toolkit/issues"
 where = ["src"]
 
 [tool.setuptools.package-data]
-finops = ["templates/**/*.html", "static/**/*"]
+finops = [
+    "db/migrations/*.sql",
+    "llm/prompts/*.txt",
+    "static/**/*",
+    "templates/**/*.html",
+    "templates/*.j2",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

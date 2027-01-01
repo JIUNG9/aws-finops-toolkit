@@ -18,6 +18,9 @@ Notable changes to this project. Format follows
 
 ### Fixed
 
+- `finops dashboard` started from a non-editable install (`pip install git+...`) exited with `no such table: scans`,
+  because the SQL migrations were not in the package. The migrations and the report template moved into `src/finops/`,
+  and the LLM prompt files are packaged too.
 - Install hints no longer name PyPI, where the package is not published. The `ai` extra installs from
   the Git URL; `finops dashboard` says to clone and `pip install -e ".[web]"`. That hint also printed
   without `[web]`, because the console read it as a style tag.

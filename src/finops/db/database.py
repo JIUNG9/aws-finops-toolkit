@@ -55,9 +55,7 @@ class Database:
         await self.conn.commit()
 
     async def run_migrations(self) -> None:
-        migrations_dir = Path(__file__).parent.parent.parent.parent / "migrations"
-        if not migrations_dir.exists():
-            migrations_dir = Path(__file__).parent.parent.parent / "migrations"
+        migrations_dir = Path(__file__).parent / "migrations"
 
         for sql_file in sorted(migrations_dir.glob("*.sql")):
             sql = sql_file.read_text()
